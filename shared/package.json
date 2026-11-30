@@ -1,0 +1,24 @@
+{
+  "name": "@topdeck/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contrato de datos entre el front (web) y el back (functions): tipos, esquemas zod, roles y estados.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~5.6.3",
+    "vitest": "^5.1.2"
+  }
+}
