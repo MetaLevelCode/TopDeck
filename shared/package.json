@@ -4,6 +4,9 @@
   "private": true,
   "description": "Contrato de datos entre el front (web) y el back (functions): tipos, esquemas zod, roles y estados.",
   "type": "module",
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
