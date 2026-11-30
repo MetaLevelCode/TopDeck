@@ -2,7 +2,8 @@
 
 Plataforma de tienda virtual, inventario y cocina para Top Deck (contrato del 23 de noviembre de 2026).
 Este documento resume las decisiones; el detalle vive en el código de [`shared/`](../shared/src), que es la
-fuente de verdad. Si este documento y `shared/` no coinciden, manda `shared/`.
+fuente de verdad. Si este documento y `shared/` no coinciden, manda `shared/`. Qué es ese contrato de datos y
+cómo se cambia está en [CONTRATO_DE_DATOS.md](CONTRATO_DE_DATOS.md).
 
 ## Piezas
 
