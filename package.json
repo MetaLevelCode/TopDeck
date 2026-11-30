@@ -3,7 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "shared"
+  ],
   "scripts": {
+    "shared:check": "npm run typecheck -w @topdeck/shared && npm test -w @topdeck/shared",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
