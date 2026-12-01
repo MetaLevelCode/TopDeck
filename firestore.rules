@@ -1,37 +1,144 @@
 rules_version = '2';
 
-// Punto de partida de G1: todo cerrado, salvo leer lo que la tienda y el menú muestran a cualquiera.
-// Escribe solo el Admin SDK (Functions y seed), que no pasa por estas reglas.
-// G2 agrega los roles (custom claim `role`) y los tests de reglas. Los nombres de colección salen de
-// COLLECTIONS en shared/src/collections.ts.
+// Reglas de Firestore. Todo lo que no se permite aquí está negado.
+// - El rol sale del custom claim `role` (sin claim = cliente); los permisos por rol, de shared/src/roles.ts.
+// - Dinero, stock, pedidos y pagos los escriben solo las Functions (Admin SDK, que no pasa por estas reglas).
+// - Las colecciones públicas solo dejan leer lo activo: las consultas filtran `where('active', '==', true)`.
+// - Los nombres de colección salen de COLLECTIONS en shared/src/collections.ts.
+// Los tests están en functions/test-emulators/firestore.rules.test.ts.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // <capacidades> Generado desde shared/src/roles.ts con `npm run rules:sync`: no se edita a mano.
+    function capabilities() {
+      return {
+        'admin': ['catalogo.gestionar', 'inventario.ajustar', 'inventario.importar', 'pedidos.gestionar', 'envios.gestionar', 'membresia.gestionar', 'menu.gestionar', 'menu.marcarAgotado', 'mesas.gestionar', 'cocina.verPedidos', 'cocina.cambiarEstado', 'caja.registrarPago', 'caja.cerrarDia', 'estadisticas.ver', 'usuarios.asignarRol'],
+        'cajero': ['cocina.verPedidos', 'caja.registrarPago', 'caja.cerrarDia'],
+        'cocina': ['cocina.verPedidos', 'cocina.cambiarEstado', 'menu.marcarAgotado'],
+        'cliente': [],
+      };
+    }
+    // </capacidades>
+
+    function signedIn() {
+      return request.auth != null;
     }
 
-    match /products/{productId} {
-      allow read: if resource.data.active == true;
+    function role() {
+      return request.auth.token.get('role', 'cliente');
+    }
 
+    function can(capability) {
+      return signedIn() && capability in capabilities().get(role(), []);
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function activeOr(capability) {
+      return resource.data.active == true || can(capability);
+    }
+
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function validProfile(data) {
+      return data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 120
+        && (!('phone' in data) || (data.phone is string && data.phone.matches('3[0-9]{9}')));
+    }
+
+    // Perfil. El rol lo escribe solo setUserRole; el usuario crea su perfil como cliente y edita nombre y celular.
+    match /users/{uid} {
+      allow read: if isUser(uid) || can('usuarios.asignarRol');
+      allow create: if isUser(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'phone', 'role', 'createdAt'])
+        && validProfile(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'cliente'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isUser(uid)
+        && changesOnly(['displayName', 'phone'])
+        && validProfile(request.resource.data);
+    }
+
+    // Catálogo. Productos y variantes no se borran (el libro de inventario los referencia): se desactivan.
+    match /products/{productId} {
+      allow read: if activeOr('catalogo.gestionar');
+      allow create, update: if can('catalogo.gestionar');
+
+      // El admin fija precio y atributos; el stock solo lo mueven las Functions con applyMovement().
       match /variants/{variantId} {
-        allow read: if resource.data.active == true;
+        allow read: if activeOr('catalogo.gestionar');
+        allow create: if can('catalogo.gestionar')
+          && request.resource.data.stock == 0
+          && request.resource.data.reserved == 0;
+        allow update: if can('catalogo.gestionar')
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['stock', 'reserved']);
       }
     }
 
+    match /inventoryMovements/{movementId} {
+      allow read: if can('inventario.ajustar');
+    }
+
     match /shippingZones/{zoneId} {
-      allow read: if resource.data.active == true;
+      allow read: if activeOr('envios.gestionar');
+      allow write: if can('envios.gestionar');
+    }
+
+    // Pedidos y pagos: el dueño ve los suyos (la consulta filtra por su uid) y el admin, todos.
+    match /orders/{orderId} {
+      allow read: if isUser(resource.data.customerUid) || can('pedidos.gestionar');
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isUser(resource.data.payerUid) || can('pedidos.gestionar');
     }
 
     match /membershipPlans/{planId} {
-      allow read: if resource.data.active == true;
+      allow read: if activeOr('membresia.gestionar');
+      allow write: if can('membresia.gestionar');
     }
 
+    match /memberships/{membershipId} {
+      allow read: if isUser(resource.data.uid) || can('membresia.gestionar');
+    }
+
+    // Café. Cocina solo puede marcar un plato agotado o disponible.
     match /menuCategories/{categoryId} {
-      allow read: if resource.data.active == true;
+      allow read: if activeOr('menu.gestionar');
+      allow write: if can('menu.gestionar');
     }
 
     match /menuItems/{itemId} {
-      allow read: if resource.data.active == true;
+      allow read: if activeOr('menu.gestionar');
+      allow create, delete: if can('menu.gestionar');
+      allow update: if can('menu.gestionar')
+        || (can('menu.marcarAgotado') && changesOnly(['available']) && request.resource.data.available is bool);
     }
+
+    // Las mesas guardan el token del QR: no se leen desde la mesa, solo el admin.
+    match /tables/{tableId} {
+      allow read, write: if can('mesas.gestionar');
+    }
+
+    // La mesa ve su pedido con el uid anónimo del celular que pidió.
+    match /kitchenOrders/{kitchenOrderId} {
+      allow read: if isUser(resource.data.clientUid) || can('cocina.verPedidos');
+    }
+
+    match /cashClosings/{businessDate} {
+      allow read: if can('caja.cerrarDia');
+    }
+
+    match /dailyStats/{businessDate} {
+      allow read: if can('estadisticas.ver');
+    }
+
+    // paymentEvents y counters: sin reglas, solo las Functions.
   }
 }

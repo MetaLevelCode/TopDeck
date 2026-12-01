@@ -9,3 +9,4 @@ initializeApp();
 setGlobalOptions({ maxInstances: 10 });
 
 // Cada Function del contrato se exporta desde aquí y se declara con `contractCall` (lib/contract.ts).
+export { setUserRole } from './users/setUserRole';

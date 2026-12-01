@@ -29,7 +29,7 @@ jobs:
       - run: npm run build
 
   emulators:
-    name: Seed en los emuladores
+    name: Seed, reglas y Functions en los emuladores
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -46,5 +46,5 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('package-lock.json') }}
       - run: npm ci
-      # El seed valida cada documento contra el contrato de datos: si un esquema cambia y el seed no, falla aquí.
-      - run: npx firebase emulators:exec --only auth,firestore "npm run seed"
+      # El seed valida cada documento contra el contrato de datos; luego corren los tests de reglas y de Functions.
+      - run: npm run test:emulators
