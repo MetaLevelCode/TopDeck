@@ -10,7 +10,8 @@ estados con sus transiciones, rutas y la entrada y salida de cada Cloud Function
 transporte datos parte del contrato de datos:
 
 - Importa de `@topdeck/shared` los nombres de colección, campos, estados, roles, rutas y tipos, y úsalos tal cual.
-- Valida en cada Function la entrada con `CALLABLES.<nombre>.request` antes de hacer nada.
+- Declara cada Function que llama el front con `contractCall('<nombre>', ...)` de `functions/src/lib/contract.ts`,
+  que valida la entrada con `CALLABLES.<nombre>.request` antes de llamar al handler.
 - Cuando algo no está en el contrato de datos, primero cambia `shared/` y sus tests (`shared/test/`) en un commit
   propio, y señálalo en el PR: lo aprueban Guerra y Baquero. Renombrar o cambiar el tipo de un campo que ya tiene
   datos guardados exige un plan de migración en el mismo PR.
@@ -42,6 +43,8 @@ construirlos.
 
 ## Convenciones
 
+- Un cambio está listo cuando `npm run check` pasa. Para correr la app, los emuladores o el seed, lee
+  [docs/DESARROLLO.md](docs/DESARROLLO.md).
 - La versión de Node la fija `.nvmrc` (Node 24 desde 24.22.3, por un parche de seguridad). Ante `EBADENGINE`,
   cambia de versión de Node; `engines` y `engine-strict` se quedan como están.
 - Interfaz, documentación y commits en español; commits con Conventional Commits (`feat:`, `fix:`, `chore:`).
