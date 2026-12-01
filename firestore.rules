@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// Punto de partida de G1: todo cerrado, salvo leer lo que la tienda y el menú muestran a cualquiera.
+// Escribe solo el Admin SDK (Functions y seed), que no pasa por estas reglas.
+// G2 agrega los roles (custom claim `role`) y los tests de reglas. Los nombres de colección salen de
+// COLLECTIONS en shared/src/collections.ts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /products/{productId} {
+      allow read: if resource.data.active == true;
+
+      match /variants/{variantId} {
+        allow read: if resource.data.active == true;
+      }
+    }
+
+    match /shippingZones/{zoneId} {
+      allow read: if resource.data.active == true;
+    }
+
+    match /membershipPlans/{planId} {
+      allow read: if resource.data.active == true;
+    }
+
+    match /menuCategories/{categoryId} {
+      allow read: if resource.data.active == true;
+    }
+
+    match /menuItems/{itemId} {
+      allow read: if resource.data.active == true;
+    }
+  }
+}

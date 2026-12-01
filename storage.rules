@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Punto de partida de G1: se leen las fotos del catálogo y del menú; nadie sube nada todavía.
+// G2 abre las subidas del admin (productos/, menu/, cargas/). Rutas en STORAGE_PATHS (shared/src/collections.ts).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    match /productos/{productId}/{file} {
+      allow read: if true;
+    }
+
+    match /menu/{menuItemId}/{file} {
+      allow read: if true;
+    }
+  }
+}

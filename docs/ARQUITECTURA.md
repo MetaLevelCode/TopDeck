@@ -14,7 +14,8 @@ cómo se cambia está en [CONTRATO_DE_DATOS.md](CONTRATO_DE_DATOS.md).
 | `shared/` | Tipos, esquemas zod, roles, estados y contratos de las Functions | Los dos (PR aprobado por ambos) |
 | Firebase | Auth, Firestore, Storage, Functions y Hosting, en la cuenta del cliente | Guerra |
 
-> Hoy el front sigue en la raíz del repo (`src/`). Se mueve a `web/` en la sesión G1.
+Los tres son workspaces de npm. Cómo se corren en local, con los emuladores y datos de ejemplo, está en
+[DESARROLLO.md](DESARROLLO.md).
 
 ## Roles
 
@@ -73,6 +74,9 @@ Definidas con su `request` y `response` en [`callables.ts`](../shared/src/callab
 `createKitchenOrder`, `updateKitchenOrderStatus`, `registerCashPayment`, `closeCashDay`, `purchaseMembership`.
 Además, un endpoint HTTP para el webhook de la pasarela en `/webhooks/pagos`.
 
+Cada una se declara con `contractCall` ([`functions/src/lib/contract.ts`](../functions/src/lib/contract.ts)),
+que valida la entrada con el contrato y responde `invalid-argument` con los campos que fallaron.
+
 ## Rutas del front
 
 Definidas en [`routes.ts`](../shared/src/routes.ts):
@@ -102,7 +106,9 @@ Definidas en [`routes.ts`](../shared/src/routes.ts):
 
 ## Por confirmar
 
-- Región de Firebase: `us-east1` o `southamerica-east1`. Se decide en G1 midiendo latencia desde Pereira.
+- Región de Firebase: `us-east1` o `southamerica-east1`. La ubicación de Firestore no se puede cambiar después,
+  así que se decide al crear el proyecto en la cuenta del cliente, midiendo la latencia desde Pereira con ese
+  proyecto (gcping.com, la herramienta pública para medirla, cerró).
 - Si cocina puede marcar platos agotados (propuesto: sí) y si cajero ve estadísticas (propuesto: no).
 - 30 minutos de reserva para pedidos sin pagar.
 - "Recoger en tienda" como zona de envío con costo 0, si el cliente lo quiere.

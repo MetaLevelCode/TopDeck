@@ -1,37 +1,41 @@
 {
-  "name": "top-deck-tcg-landing",
+  "name": "topdeck",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "engines": {
     "node": ">=24.22.3 <25"
   },
   "workspaces": [
-    "shared"
+    "shared",
+    "web",
+    "functions"
   ],
   "scripts": {
-    "shared:check": "npm run typecheck -w @topdeck/shared && npm test -w @topdeck/shared",
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "check": "esbuild src/lib/scryfall.check.ts --bundle --platform=node --format=esm --log-level=warning | node --input-type=module"
-  },
-  "dependencies": {
-    "canvas-confetti": "^1.9.4",
-    "lucide-react": "^1.16.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "dev": "npm run dev -w @topdeck/web",
+    "emulators": "npm run build -w @topdeck/functions && firebase emulators:start",
+    "seed": "npm run seed -w @topdeck/functions",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "test": "npm test --workspaces",
+    "build": "npm run build -w @topdeck/functions && npm run build -w @topdeck/web",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "shared:check": "npm run typecheck -w @topdeck/shared && npm test -w @topdeck/shared"
   },
   "devDependencies": {
-    "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^22.10.2",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "typescript": "~5.6.3",
-    "vite": "^6.0.7"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "firebase-tools": "^15.37.0",
+    "globals": "^17.14.0",
+    "typescript-eslint": "^8.74.0"
+  },
+  "allowScripts": {
+    "@firebase/util": false,
+    "esbuild": false,
+    "fsevents": false,
+    "protobufjs": false,
+    "re2": false
   }
 }

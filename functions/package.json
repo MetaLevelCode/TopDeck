@@ -1,0 +1,31 @@
+{
+  "name": "@topdeck/functions",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Cloud Functions de Top Deck: todo lo que toca dinero, stock, estados o roles.",
+  "type": "module",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "24"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=lib/index.js --external:firebase-admin --external:firebase-functions --log-level=warning",
+    "build:watch": "npm run build -- --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@topdeck/shared": "*",
+    "@types/node": "^24.10.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}
