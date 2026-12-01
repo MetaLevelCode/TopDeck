@@ -1,19 +1,55 @@
 rules_version = '2';
 
-// Punto de partida de G1: se leen las fotos del catálogo y del menú; nadie sube nada todavía.
-// G2 abre las subidas del admin (productos/, menu/, cargas/). Rutas en STORAGE_PATHS (shared/src/collections.ts).
+// Reglas de Cloud Storage. Todo lo que no se permite aquí está negado.
+// Rutas en STORAGE_PATHS (shared/src/collections.ts); permisos por rol en shared/src/roles.ts.
+// Los tests están en functions/test-emulators/storage.rules.test.ts.
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if false;
+
+    // <capacidades> Generado desde shared/src/roles.ts con `npm run rules:sync`: no se edita a mano.
+    function capabilities() {
+      return {
+        'admin': ['catalogo.gestionar', 'inventario.ajustar', 'inventario.importar', 'pedidos.gestionar', 'envios.gestionar', 'membresia.gestionar', 'menu.gestionar', 'menu.marcarAgotado', 'mesas.gestionar', 'cocina.verPedidos', 'cocina.cambiarEstado', 'caja.registrarPago', 'caja.cerrarDia', 'estadisticas.ver', 'usuarios.asignarRol'],
+        'cajero': ['cocina.verPedidos', 'caja.registrarPago', 'caja.cerrarDia'],
+        'cocina': ['cocina.verPedidos', 'cocina.cambiarEstado', 'menu.marcarAgotado'],
+        'cliente': [],
+      };
+    }
+    // </capacidades>
+
+    function can(capability) {
+      return request.auth != null
+        && capability in capabilities().get(request.auth.token.get('role', 'cliente'), []);
     }
 
+    function isImage(maxMb) {
+      return request.resource.contentType.matches('image/.*') && request.resource.size < maxMb * 1024 * 1024;
+    }
+
+    function isVideo(maxMb) {
+      return request.resource.contentType.matches('video/.*') && request.resource.size < maxMb * 1024 * 1024;
+    }
+
+    // Fotos del catálogo: públicas; las sube el admin.
     match /productos/{productId}/{file} {
       allow read: if true;
+      allow create, update: if can('catalogo.gestionar') && isImage(5);
+      allow delete: if can('catalogo.gestionar');
     }
 
+    // Fotos y videos del menú (Módulo D).
     match /menu/{menuItemId}/{file} {
       allow read: if true;
+      allow create, update: if can('menu.gestionar') && (isImage(5) || isVideo(50));
+      allow delete: if can('menu.gestionar');
+    }
+
+    // CSV de inventario: cada admin sube a su carpeta y la Function de importación lo lee.
+    match /cargas/{uid}/{file} {
+      allow read: if request.auth != null && request.auth.uid == uid && can('inventario.importar');
+      allow create: if request.auth != null && request.auth.uid == uid && can('inventario.importar')
+        && request.resource.contentType.matches('text/csv')
+        && request.resource.size < 2 * 1024 * 1024;
     }
   }
 }

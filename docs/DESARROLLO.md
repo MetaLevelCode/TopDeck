@@ -46,11 +46,30 @@ Los emuladores arrancan vacíos cada vez: `npm run seed` vuelve a cargar los dat
 del café sin fotos, 6 mesas y un plan de membresía. Cada documento se valida con el esquema del contrato antes de
 escribirse: si el contrato cambia y el seed no, el seed falla, y también el CI.
 
-## Reglas de Firestore y Storage
+## Roles y reglas
 
-Hasta G2 todo está cerrado, salvo leer lo activo del catálogo, las variantes, las zonas de envío, los planes de
-membresía y el menú. Por eso una consulta de esas colecciones debe filtrar `where('active', '==', true)`; sin ese
-filtro, Firestore la rechaza. G2 abre lo demás según el rol.
+El rol de cada usuario es el custom claim `role` de su token; sin claim, es `cliente`. Qué puede hacer cada rol
+está en `CAPABILITIES_BY_ROLE` ([`shared/src/roles.ts`](../shared/src/roles.ts)), y de ahí salen las reglas:
+
+- **Firestore** ([`firestore.rules`](../firestore.rules)) y **Storage** ([`storage.rules`](../storage.rules))
+  copian esa matriz en su bloque `capabilities()`. Si cambias `roles.ts`, corre `npm run rules:sync`; un test
+  falla mientras no coincidan.
+- Lo que no se permite está negado. Dinero, stock, pedidos y pagos los escriben solo las Functions.
+- Sin sesión se lee lo activo del catálogo, las zonas de envío, los planes y el menú. Esas consultas deben filtrar
+  `where('active', '==', true)`, y las de pedidos, por el uid del dueño (`customerUid`, `clientUid`…); sin el
+  filtro, Firestore las rechaza.
+
+**Asignar roles.** El admin llama a `setUserRole`. El usuario ve su rol nuevo al refrescar el token
+(`getIdToken(true)`) o al volver a iniciar sesión; si pierde un rol de personal, se le cierran las sesiones.
+
+**El primer admin.** Nadie puede llamar a `setUserRole` hasta que exista uno. Con el usuario ya registrado:
+
+```bash
+npm run make-admin -- <correo> --project <id-del-proyecto>
+```
+
+Contra un proyecto real usa las credenciales de `gcloud auth application-default login`. En los emuladores,
+`--project demo-topdeck`.
 
 ## Antes de abrir un PR
 
@@ -58,8 +77,9 @@ filtro, Firestore la rechaza. G2 abre lo demás según el rol.
 npm run check
 ```
 
-Corre typecheck, lint, tests y build de los tres workspaces, lo mismo que el CI de GitHub Actions
-([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). El CI además corre el seed contra los emuladores.
+Corre typecheck, lint, tests y build de los tres workspaces, y después `npm run test:emulators`: levanta los
+emuladores, corre el seed y los tests de reglas y de Functions. Es lo mismo que el CI de GitHub Actions
+([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)).
 
 ## Scripts de instalación
 

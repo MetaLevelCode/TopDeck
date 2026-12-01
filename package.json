@@ -19,8 +19,11 @@
     "lint": "eslint .",
     "test": "npm test --workspaces",
     "build": "npm run build -w @topdeck/functions && npm run build -w @topdeck/web",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "shared:check": "npm run typecheck -w @topdeck/shared && npm test -w @topdeck/shared"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:emulators",
+    "shared:check": "npm run typecheck -w @topdeck/shared && npm test -w @topdeck/shared",
+    "test:emulators": "firebase emulators:exec --only auth,firestore,storage \"npm run seed && npm run test:emulators -w @topdeck/functions\"",
+    "rules:sync": "npm run rules:sync -w @topdeck/functions",
+    "make-admin": "npm run make-admin -w @topdeck/functions --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

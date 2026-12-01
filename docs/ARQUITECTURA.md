@@ -27,7 +27,7 @@ Los tres son workspaces de npm. Cómo se corren en local, con los emuladores y d
 | `cliente` | Sin claim (incluye las sesiones anónimas de las mesas) | Compra, ve sus pedidos, pide desde la mesa |
 
 La matriz completa está en [`roles.ts`](../shared/src/roles.ts) (`CAPABILITIES_BY_ROLE`). Los roles solo
-los asigna la Function `setUserRole`; el primer admin se crea con un script en G2.
+los asigna la Function `setUserRole`; el primer admin se crea con `npm run make-admin` (ver [DESARROLLO.md](DESARROLLO.md#roles-y-reglas)).
 
 ## Modelo de datos (Firestore)
 
@@ -109,6 +109,6 @@ Definidas en [`routes.ts`](../shared/src/routes.ts):
 - Región de Firebase: `us-east1` o `southamerica-east1`. La ubicación de Firestore no se puede cambiar después,
   así que se decide al crear el proyecto en la cuenta del cliente, midiendo la latencia desde Pereira con ese
   proyecto (gcping.com, la herramienta pública para medirla, cerró).
-- Si cocina puede marcar platos agotados (propuesto: sí) y si cajero ve estadísticas (propuesto: no).
+- Si cocina puede marcar platos agotados (propuesto: sí, y así quedan las reglas) y si cajero ve estadísticas (propuesto: no).
 - 30 minutos de reserva para pedidos sin pagar.
 - "Recoger en tienda" como zona de envío con costo 0, si el cliente lo quiere.
